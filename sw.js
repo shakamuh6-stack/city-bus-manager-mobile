@@ -1,4 +1,4 @@
-const CACHE_NAME = "cbmm-shell-v1";
+const CACHE_NAME = "cbmm-shell-v2";
 const CORE = ["./", "./index.html", "./style.css", "./app.js", "./manifest.webmanifest"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(CORE)));
