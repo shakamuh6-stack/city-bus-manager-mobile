@@ -105,6 +105,40 @@ for(let i=0;i<12;i++){
   const crown=new THREE.Mesh(new THREE.SphereGeometry(1.4,8,6),mat(0x397449));crown.position.set(x,2.4,-53);crown.scale.y=1.1;scene.add(crown);
 }
 
+// Depot PO: bus parkir tambahan dan marka slot.
+const depotBusColors=[0x263d63,0xe7e7e2,0x202a38,0x8b2634,0x176b78,0x69407b,0xb52b25,0x334b3c];
+for(let row=0;row<2;row++){for(let col=0;col<4;col++){
+ const x=-7+col*10.5,z=-13-row*13;
+ box(scene,"Marka parkir",[.12,.035,10.5],[x-3.15,.13,z],mat(0xf3edcf));
+ box(scene,"Marka parkir",[.12,.035,10.5],[x+3.15,.13,z],mat(0xf3edcf));
+ if(row*4+col<7){const parked=bus.clone(true);parked.name="Bus parkir";parked.position.set(x,.02,z);parked.scale.setScalar(.72);parked.traverse(o=>{if(o.isMesh&&o.name==="Bodi utama")o.material=mat(depotBusColors[row*4+col]);});scene.add(parked);}
+}}
+let depotExpansionLevel=0;
+function expandDepot(){
+ if(depotExpansionLevel>=2){showModal("Depot maksimal","<p>Batas ekspansi prototipe sudah tercapai.</p>");return;}
+ const cost=500000000;if(companyCash<cost){showModal("Kas tidak cukup","<p>Kas perusahaan belum mencukupi.</p>");return;}
+ companyCash-=cost;depotExpansionLevel++;refreshDashboard();
+ const z=-43-(depotExpansionLevel-1)*22;
+ box(scene,"Lahan ekspansi depot",[48,.16,22],[12,.015,z],mat(0x858d8d));
+ for(let i=0;i<4;i++){const x=-7+i*10.5;box(scene,"Marka parkir ekspansi",[.12,.035,18],[x-3,.13,z],mat(0xf3edcf));box(scene,"Marka parkir ekspansi",[.12,.035,18],[x+3,.13,z],mat(0xf3edcf));}
+ showModal("Ekspansi depot berhasil","<p>Lahan parkir tambahan sudah dibangun.</p><p>Tingkat ekspansi: "+depotExpansionLevel+"/2</p>");
+}
+function decorateDepot(kind,cost){
+ if(companyCash<cost){showModal("Kas tidak cukup","<p>Kas perusahaan belum mencukupi.</p>");return;}
+ companyCash-=cost;refreshDashboard();
+ if(kind==="Gerbang PO"){box(scene,"Gerbang PO",[.6,4,1],[-12,2,-5],mat(0x29445f));box(scene,"Palang gerbang",[8,.25,.35],[-8,3.4,-5],mat(0xe8e8df));}
+ if(kind==="Taman"){box(scene,"Taman PO",[7,.18,5],[-8,.18,-31],mat(0x39784b));}
+ if(kind==="Papan nama"){box(scene,"Papan nama PO",[6,1.3,.25],[-8,3.4,-14],mat(0x17324a));}
+ if(kind==="Lampu halaman"){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,5,8),mat(0x303b48));pole.position.set(34,2.5,-14);scene.add(pole);}
+ showModal("Dekorasi dipasang","<p>"+kind+" berhasil ditambahkan ke depot.</p>");
+}
+// Gestur layar sentuh untuk memutar dan memperbesar tampilan 3D.
+const touchPoints=new Map();let prevTouchX=0,prevPinch=0;
+function touchDistance(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+renderer.domElement.addEventListener("pointerdown",e=>{renderer.domElement.setPointerCapture(e.pointerId);touchPoints.set(e.pointerId,{x:e.clientX,y:e.clientY});prevTouchX=e.clientX;if(touchPoints.size===2){const p=[...touchPoints.values()];prevPinch=touchDistance(p[0],p[1]);}});
+renderer.domElement.addEventListener("pointermove",e=>{if(!touchPoints.has(e.pointerId))return;touchPoints.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touchPoints.size===1){cameraAngle-=(e.clientX-prevTouchX)*.008;prevTouchX=e.clientX;updateCamera();}else if(touchPoints.size===2){const p=[...touchPoints.values()],d=touchDistance(p[0],p[1]);if(prevPinch){cameraRadius=Math.max(19,Math.min(70,cameraRadius+(prevPinch-d)*.035));updateCamera();}prevPinch=d;}});
+function finishTouch(e){touchPoints.delete(e.pointerId);if(touchPoints.size<2)prevPinch=0;}
+renderer.domElement.addEventListener("pointerup",finishTouch);renderer.domElement.addEventListener("pointercancel",finishTouch);
 function updateCamera(){
   camera.position.set(target.x+Math.sin(cameraAngle)*cameraRadius, cameraRadius*.72, target.z+Math.cos(cameraAngle)*cameraRadius);
   camera.lookAt(target);
@@ -207,7 +241,13 @@ $("routesBtn").onclick=()=>showModal("Manajemen trayek","<p>Menu trayek sedang d
 $("fleetBtn").onclick=showFleet;
 $("cityBtn").onclick=()=>showModal("Pilih kota awal","<p>Target peta mencakup seluruh Indonesia. Untuk prototipe ini, lokasi awal disetel ke Makassar. Daftar kota dan data peta offline akan ditambahkan pada tahap peta.</p>");
 $("companyBtn").onclick=()=>showModal("Perusahaan PO",`<p>Nama perusahaan: PO Nusantara</p><p>Kas tersedia: ${rupiah(companyCash)}</p><p>Chassis dan bodi dibeli secara terpisah melalui menu Armada.</p>`);
-$("menuBtn").onclick=()=>showModal("Menu utama","<p>City Bus Manager Mobile · Prototipe Three.js 0.2</p><p>Sistem pembelian chassis dan pemilihan karoseri sudah berupa alur interaktif prototipe. Simpan progres belum aktif.</p>");
+$("menuBtn").onclick=()=>showModal("Manajemen depot PO",'<p>Atur tampilan dan kapasitas PO Nusantara.</p><button class="modal-action" id="decorMenu">Dekorasi PO</button><button class="modal-action" id="expandMenu">Ekspansi depot · Rp 500.000.000</button>');
+document.addEventListener("click",e=>{
+ if(e.target?.id==="decorMenu")showModal("Dekorasi PO",'<p>Pilih dekorasi depot.</p><button class="modal-action" data-decor="Gerbang PO" data-cost="75000000">Gerbang PO · Rp 75.000.000</button><button class="modal-action" data-decor="Papan nama" data-cost="25000000">Papan nama · Rp 25.000.000</button><button class="modal-action" data-decor="Taman" data-cost="15000000">Taman · Rp 15.000.000</button><button class="modal-action" data-decor="Lampu halaman" data-cost="12000000">Lampu halaman · Rp 12.000.000</button>');
+ if(e.target?.dataset?.decor)decorateDepot(e.target.dataset.decor,Number(e.target.dataset.cost));
+ if(e.target?.id==="expandMenu")expandDepot();
+});
+
 refreshDashboard();
 
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("Service worker:",err)));}
