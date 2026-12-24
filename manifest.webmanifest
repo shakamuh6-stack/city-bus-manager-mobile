@@ -1,0 +1,10 @@
+{
+  "name": "City Bus Manager Mobile",
+  "short_name": "CBM Mobile",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b1420",
+  "theme_color": "#101b2b",
+  "orientation": "landscape",
+  "description": "Simulasi manajemen perusahaan bus Indonesia."
+}

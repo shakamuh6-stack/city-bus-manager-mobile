@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101b2b">
+  <meta name="description" content="City Bus Manager Mobile - prototipe manajemen PO bus Indonesia.">
+  <title>City Bus Manager Mobile</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main id="game">
+    <div id="scene" aria-label="Tampilan 3D depot bus"></div>
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">SIMULATOR MANAJEMEN PO</div>
+        <h1>CITY BUS MANAGER <span>MOBILE</span></h1>
+      </div>
+      <button id="menuBtn" class="icon-button" aria-label="Menu">☰</button>
+    </header>
+
+    <section class="stats">
+      <div class="stat"><small>KAS PERUSAHAAN</small><strong id="money">Rp 5.000.000.000</strong></div>
+      <div class="stat"><small>ARMADA</small><strong id="fleet">1 BUS</strong></div>
+      <div class="stat"><small>LOKASI PO</small><strong id="location">Makassar</strong></div>
+    </section>
+
+    <section class="bottom-panel">
+      <div class="panel-heading">
+        <div><small>DEPOT PERTAMA</small><h2 id="poName">PO Nusantara</h2></div>
+        <span class="live-dot">PROTOTIPE 0.3</span>
+      </div>
+      <div class="bus-row">
+        <div class="bus-thumb">🚌</div>
+        <div class="bus-info"><strong>Jetbus 3 SHD</strong><small>Armada #001 · Siap beroperasi</small></div>
+        <button id="busInfo" class="secondary">Detail</button>
+      </div>
+      <div class="actions">
+        <button id="routesBtn" class="action">Trayek</button>
+        <button id="fleetBtn" class="action">Armada</button>
+        <button id="cityBtn" class="action">Pilih Kota</button>
+        <button id="companyBtn" class="action primary">Perusahaan</button>
+      </div>
+      <p id="message" role="status">Selamat datang, pemilik PO. Depot pertama siap dikelola.</p>
+    </section>
+    <div class="camera-controls">
+      <button id="rotateLeft" aria-label="Putar kiri">↶</button>
+      <button id="zoomOut" aria-label="Perkecil">−</button>
+      <button id="zoomIn" aria-label="Perbesar">+</button>
+      <button id="rotateRight" aria-label="Putar kanan">↷</button>
+    </div>
+    <div id="modal" class="modal hidden">
+      <div class="modal-card">
+        <button id="closeModal" class="close">✕</button>
+        <h2 id="modalTitle">Informasi</h2>
+        <div id="modalContent"></div>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
