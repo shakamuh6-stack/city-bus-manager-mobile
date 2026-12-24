@@ -237,9 +237,22 @@ $("rotateRight").onclick=()=>{cameraAngle+=.16;updateCamera();};
 $("zoomIn").onclick=()=>{cameraRadius=Math.max(19,cameraRadius-3);updateCamera();};
 $("zoomOut").onclick=()=>{cameraRadius=Math.min(70,cameraRadius+3);updateCamera();};
 $("busInfo").onclick=()=>showModal("Jetbus 3 SHD","<p>Armada #001 adalah bus coach SHD bergaya Indonesia. Model saat ini masih prototipe low-poly dan akan disempurnakan.</p><ul><li>Kelas: AKAP / antarkota</li><li>Status: Siap di depot</li><li>Jumlah roda: 6</li></ul>");
-$("routesBtn").onclick=()=>showModal("Manajemen trayek","<p>Menu trayek sedang disiapkan. Nantinya pemain dapat memilih kota asal, kota tujuan, terminal, jadwal, dan tarif.</p>");
+const cityCatalog=["Makassar","Jakarta","Surabaya","Bandung","Semarang","Yogyakarta","Medan","Palembang","Pekanbaru","Padang","Banjarmasin","Balikpapan","Samarinda","Manado","Palu","Kendari","Gorontalo","Denpasar","Mataram","Kupang","Ambon","Jayapura"];
+let activeCity="Makassar";
+let routeList=[];
+function cityOptions(selected){return cityCatalog.map(c=>`<option value="${c}" ${c===selected?"selected":""}>${c}</option>`).join("");}
+function showCityPicker(){
+ showModal("Pilih kota awal",`<p>Pilih lokasi kantor pusat PO. Pilihan ini mengubah lokasi perusahaan pada dashboard.</p><label for="cityChoice">Kota</label><select id="cityChoice" class="game-select">${cityOptions(activeCity)}</select><button class="modal-action" id="saveCity">Gunakan kota ini</button>`);
+ $("saveCity").onclick=()=>{activeCity=$("cityChoice").value;$("location").textContent=activeCity;$("message").textContent="Lokasi PO dipindahkan ke "+activeCity+".";closeModal();};
+}
+function showRoutes(){
+ const rows=routeList.length?routeList.map((r,i)=>`<li>${r.from} → ${r.to} · Trayek #${i+1}</li>`).join(""):"<li>Belum ada trayek. Buat trayek pertama PO.</li>";
+ showModal("Manajemen trayek",`<p>Pilih kota asal dan tujuan untuk membuat trayek baru.</p><label for="routeFrom">Kota asal</label><select id="routeFrom" class="game-select">${cityOptions(activeCity)}</select><label for="routeTo">Kota tujuan</label><select id="routeTo" class="game-select">${cityOptions(cityCatalog.find(c=>c!==activeCity)||"Jakarta")}</select><button class="modal-action" id="createRoute">＋ Buat trayek</button><h3>Daftar trayek</h3><ul>${rows}</ul>`);
+ $("createRoute").onclick=()=>{const from=$("routeFrom").value,to=$("routeTo").value;if(from===to){showModal("Trayek tidak valid","<p>Kota asal dan tujuan harus berbeda.</p><button class='modal-action' id='backRoutes'>Kembali</button>");$("backRoutes").onclick=showRoutes;return;}if(routeList.some(r=>r.from===from&&r.to===to)){showModal("Trayek sudah ada","<p>Trayek tersebut sudah terdaftar.</p><button class='modal-action' id='backRoutes'>Kembali</button>");$("backRoutes").onclick=showRoutes;return;}routeList.push({from,to});$("message").textContent="Trayek "+from+" – "+to+" berhasil dibuat.";showRoutes();};
+}
+$("routesBtn").onclick=showRoutes;
 $("fleetBtn").onclick=showFleet;
-$("cityBtn").onclick=()=>showModal("Pilih kota awal","<p>Target peta mencakup seluruh Indonesia. Untuk prototipe ini, lokasi awal disetel ke Makassar. Daftar kota dan data peta offline akan ditambahkan pada tahap peta.</p>");
+$("cityBtn").onclick=showCityPicker;
 $("companyBtn").onclick=()=>showModal("Perusahaan PO",`<p>Nama perusahaan: PO Nusantara</p><p>Kas tersedia: ${rupiah(companyCash)}</p><p>Chassis dan bodi dibeli secara terpisah melalui menu Armada.</p>`);
 $("menuBtn").onclick=()=>showModal("Manajemen depot PO",'<p>Atur tampilan dan kapasitas PO Nusantara.</p><button class="modal-action" id="decorMenu">Dekorasi PO</button><button class="modal-action" id="expandMenu">Ekspansi depot · Rp 500.000.000</button>');
 document.addEventListener("click",e=>{
