@@ -105,13 +105,11 @@ for(let i=0;i<12;i++){
   const crown=new THREE.Mesh(new THREE.SphereGeometry(1.4,8,6),mat(0x397449));crown.position.set(x,2.4,-53);crown.scale.y=1.1;scene.add(crown);
 }
 
-// Depot PO: bus parkir tambahan dan marka slot.
-const depotBusColors=[0x263d63,0xe7e7e2,0x202a38,0x8b2634,0x176b78,0x69407b,0xb52b25,0x334b3c];
+// Marka slot parkir saja; bus hanya dibuat sesuai jumlah armada milik PO.
 for(let row=0;row<2;row++){for(let col=0;col<4;col++){
  const x=-7+col*10.5,z=-13-row*13;
  box(scene,"Marka parkir",[.12,.035,10.5],[x-3.15,.13,z],mat(0xf3edcf));
  box(scene,"Marka parkir",[.12,.035,10.5],[x+3.15,.13,z],mat(0xf3edcf));
- if(row*4+col<7){const parked=bus.clone(true);parked.name="Bus parkir";parked.position.set(x,.02,z);parked.scale.setScalar(.72);parked.traverse(o=>{if(o.isMesh&&o.name==="Bodi utama")o.material=mat(depotBusColors[row*4+col]);});scene.add(parked);}
 }}
 let depotExpansionLevel=0;
 function expandDepot(){
@@ -132,13 +130,48 @@ function decorateDepot(kind,cost){
  if(kind==="Lampu halaman"){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,5,8),mat(0x303b48));pole.position.set(34,2.5,-14);scene.add(pole);}
  showModal("Dekorasi dipasang","<p>"+kind+" berhasil ditambahkan ke depot.</p>");
 }
-// Gestur layar sentuh untuk memutar dan memperbesar tampilan 3D.
-const touchPoints=new Map();let prevTouchX=0,prevPinch=0;
+// Kontrol sentuh: satu jari menggeser pandangan, dua jari untuk zoom.
+const touchPoints=new Map();
+let prevPan=null,prevPinch=0;
 function touchDistance(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
-renderer.domElement.addEventListener("pointerdown",e=>{renderer.domElement.setPointerCapture(e.pointerId);touchPoints.set(e.pointerId,{x:e.clientX,y:e.clientY});prevTouchX=e.clientX;if(touchPoints.size===2){const p=[...touchPoints.values()];prevPinch=touchDistance(p[0],p[1]);}});
-renderer.domElement.addEventListener("pointermove",e=>{if(!touchPoints.has(e.pointerId))return;touchPoints.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touchPoints.size===1){cameraAngle-=(e.clientX-prevTouchX)*.008;prevTouchX=e.clientX;updateCamera();}else if(touchPoints.size===2){const p=[...touchPoints.values()],d=touchDistance(p[0],p[1]);if(prevPinch){cameraRadius=Math.max(19,Math.min(70,cameraRadius+(prevPinch-d)*.035));updateCamera();}prevPinch=d;}});
-function finishTouch(e){touchPoints.delete(e.pointerId);if(touchPoints.size<2)prevPinch=0;}
-renderer.domElement.addEventListener("pointerup",finishTouch);renderer.domElement.addEventListener("pointercancel",finishTouch);
+function panCamera(dx,dy){
+  const scale=cameraRadius*0.0022;
+  const rightX=Math.cos(cameraAngle),rightZ=-Math.sin(cameraAngle);
+  target.x-=rightX*dx*scale;
+  target.z-=rightZ*dx*scale;
+  target.x+=Math.sin(cameraAngle)*dy*scale*0.75;
+  target.z+=Math.cos(cameraAngle)*dy*scale*0.75;
+  target.x=Math.max(-65,Math.min(65,target.x));
+  target.z=Math.max(-65,Math.min(45,target.z));
+  updateCamera();
+}
+renderer.domElement.addEventListener("pointerdown",e=>{
+  renderer.domElement.setPointerCapture(e.pointerId);
+  touchPoints.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(touchPoints.size===1)prevPan={x:e.clientX,y:e.clientY};
+  if(touchPoints.size===2){const p=[...touchPoints.values()];prevPinch=touchDistance(p[0],p[1]);prevPan=null;}
+});
+renderer.domElement.addEventListener("pointermove",e=>{
+  if(!touchPoints.has(e.pointerId))return;
+  const old=touchPoints.get(e.pointerId);
+  touchPoints.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(touchPoints.size===1&&prevPan){
+    panCamera(e.clientX-prevPan.x,e.clientY-prevPan.y);
+    prevPan={x:e.clientX,y:e.clientY};
+  }else if(touchPoints.size===2){
+    const p=[...touchPoints.values()],d=touchDistance(p[0],p[1]);
+    if(prevPinch){cameraRadius=Math.max(19,Math.min(70,cameraRadius+(prevPinch-d)*.045));updateCamera();}
+    prevPinch=d;
+  }
+});
+function finishTouch(e){
+  touchPoints.delete(e.pointerId);
+  if(touchPoints.size<2)prevPinch=0;
+  if(touchPoints.size===1){const p=[...touchPoints.values()][0];prevPan={x:p.x,y:p.y};}
+  else prevPan=null;
+}
+renderer.domElement.addEventListener("pointerup",finishTouch);
+renderer.domElement.addEventListener("pointercancel",finishTouch);
 function updateCamera(){
   camera.position.set(target.x+Math.sin(cameraAngle)*cameraRadius, cameraRadius*.72, target.z+Math.cos(cameraAngle)*cameraRadius);
   camera.lookAt(target);
@@ -232,10 +265,6 @@ function showBuildConfirmation(){
   };
 }
 $("closeModal").onclick=closeModal;
-$("rotateLeft").onclick=()=>{cameraAngle-=.16;updateCamera();};
-$("rotateRight").onclick=()=>{cameraAngle+=.16;updateCamera();};
-$("zoomIn").onclick=()=>{cameraRadius=Math.max(19,cameraRadius-3);updateCamera();};
-$("zoomOut").onclick=()=>{cameraRadius=Math.min(70,cameraRadius+3);updateCamera();};
 $("busInfo").onclick=()=>showModal("Jetbus 3 SHD","<p>Armada #001 adalah bus coach SHD bergaya Indonesia. Model saat ini masih prototipe low-poly dan akan disempurnakan.</p><ul><li>Kelas: AKAP / antarkota</li><li>Status: Siap di depot</li><li>Jumlah roda: 6</li></ul>");
 const cityCatalog=["Makassar","Jakarta","Surabaya","Bandung","Semarang","Yogyakarta","Medan","Palembang","Pekanbaru","Padang","Banjarmasin","Balikpapan","Samarinda","Manado","Palu","Kendari","Gorontalo","Denpasar","Mataram","Kupang","Ambon","Jayapura"];
 let activeCity="Makassar";
